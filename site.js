@@ -62,12 +62,37 @@
         const lab = el('label'), c = el('input'), s = el('span');
         c.type = 'checkbox'; c.name = '신청'; c.value = name;
         s.append(el('b', name)); if (text) s.append(el('small', text));
-        const n = JOINED[name]; if (n > 0) s.append(el('em', n < OPEN_AT ? `${n}명 신청, ${OPEN_AT - n}명 더 모이면 열립니다` : `${n}명 신청, 곧 열립니다`));
+        s.dataset.name = name;
         lab.append(c, s); box.append(lab);
       }
       $('programs').append(set);
     }
-    const f = $('programs').closest('form');
+    const f = $('programs').closest('form'), done = f.querySelector('.sent');
+    const say = n => n < OPEN_AT ? `${OPEN_AT}명 중 ${n}명 신청` : `${n}명 신청, 날짜를 정하고 있습니다`;
+    const show = counts => { for (const s of $('programs').querySelectorAll('[data-name]')) {
+      s.querySelector('em')?.remove();
+      if (counts[s.dataset.name] > 0) s.append(el('em', say(counts[s.dataset.name])));
+    } };
+    show(JOINED);
+    if (COUNT_URL) {
+      const on = f.querySelector('.online'), btn = f.querySelector('[type=submit]');
+      on.hidden = false; for (const x of on.querySelectorAll('input')) x.disabled = false;
+      btn.textContent = '신청하기'; f.querySelector('.keep').hidden = true;
+      fetch(COUNT_URL).then(r => r.json()).then(r => r.counts && show(r.counts)).catch(() => {});
+      f.send = async data => {
+        const all = k => data.getAll(k).join(', '), picks = data.getAll('신청');
+        btn.disabled = true; btn.textContent = '신청하는 중입니다';
+        try {
+          const r = await (await fetch(COUNT_URL, { method: 'POST', body: JSON.stringify({ programs: picks, name: all('이름'), phone: all('전화번호'), age: all('나이대'), way: all('방법'), days: all('요일'), times: all('시간'), guardian: all('보호자 연락처'), memo: all('하고 싶은 말'), agree: all('동의'), website: all('website') }) })).json();
+          if (!r.ok) throw 0;
+          show(r.counts); f.reset(); f.dispatchEvent(new Event('change'));
+          done.querySelector('.how2').textContent = `신청되었습니다. ${OPEN_AT}명이 모이면 목사님이 날짜를 정해 문자로 연락드리겠습니다.`;
+          done.querySelector('pre').textContent = picks.map(p => `${p}: ${say(r.counts[p])}`).join('\n');
+          done.querySelector('button').hidden = true; done.hidden = false; done.scrollIntoView({ block: 'center' });
+        } catch { toast(`신청이 전해지지 않았습니다. 잠시 뒤 다시 하시거나 ${SMS_TO}으로 문자 주세요.`); }
+        btn.disabled = false; btn.textContent = '신청하기';
+      };
+    }
     f.addEventListener('change', () => {
       const p = new FormData(f).getAll('신청');
       f.querySelector('.picked').textContent = p.length ? `고르신 것 ${p.length}개: ${p.join(', ')}` : '아직 고르지 않으셨습니다';
@@ -89,8 +114,12 @@
       for (const x of bad) x.setAttribute('aria-invalid', 'true');
       if (bad.length) {
         const n = bad[0].name;
-        toast(n === '방법' ? '만나서 할지, 줌으로 할지 골라 주세요.' : n === '생년월일' ? '생년월일 숫자 6자리를 적어 주세요.' : n === '날짜' && bad[0].value ? '오늘이나 그 뒤의 날짜를 골라 주세요.' : `'${n}' 칸을 적어 주세요.`);
+        toast(n === '동의' ? '개인정보 안내를 읽고 동의해 주세요.' : n === '방법' ? '만나서 할지, 줌으로 할지 골라 주세요.' : n === '생년월일' ? '생년월일 숫자 6자리를 적어 주세요.' : n === '날짜' && bad[0].value ? '오늘이나 그 뒤의 날짜를 골라 주세요.' : `'${n}' 칸을 적어 주세요.`);
         bad[0].focus(); return;
+      }
+      if (f.send) {
+        if (!/^0\d{8,10}$/.test(data.get('전화번호').replace(/\D/g, ''))) { toast('전화번호를 다시 확인해 주세요.'); f.elements['전화번호'].focus(); return; }
+        f.send(data); return;
       }
       const lines = [`[곡성연화교회 ${f.dataset.title}]`];
       for (const key of new Set(data.keys())) {
