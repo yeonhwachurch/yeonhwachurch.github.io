@@ -220,6 +220,12 @@ input[type=checkbox]{flex:none;width:24px;height:24px;margin:4px 0 0;accent-colo
 .chips :focus-visible+span{outline:3px solid var(--glow);outline-offset:3px}
 .chips [aria-invalid]+span{border-color:var(--ember)}
 .online p{margin:16px 0;font-size:16px}.online[hidden],.sent button[hidden]{display:none!important}.fields .trap{position:absolute!important;left:-9999px;width:1px!important}
+#vote{margin-top:40px;max-width:760px;scroll-margin:100px}#vote[hidden]{display:none}
+.ballot{background:var(--mist);border-radius:14px;padding:26px 24px 28px}.ballot+.ballot{margin-top:20px}
+.ballot p{margin-top:8px}.ballot .fixed{font-size:22px;font-weight:700;color:var(--ember)}
+.choice{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;min-height:60px;margin-top:12px;padding:12px 20px;border:1.5px solid #8d8693;border-radius:10px;background:#fff;color:var(--ink);font:400 18px/1.4 var(--sans);text-align:left}
+div.choice{border-color:var(--line)}button.choice{cursor:pointer}.choice b{font-weight:600}.choice span{flex:none;color:var(--soft)}
+.choice[aria-pressed=true]{background:var(--plum);border-color:var(--plum);color:#fff}.choice[aria-pressed=true] span{color:#fff}.choice:disabled{opacity:.6}
 .keep{margin-top:26px;font-size:16px;color:var(--soft)}
 .sms .acts{margin-top:20px}
 .sent{margin-top:30px;max-width:760px;border-top:1px solid var(--ink);padding-top:22px}

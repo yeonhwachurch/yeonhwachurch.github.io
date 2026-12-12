@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>모임 시간 정하기 | 곡성연화교회</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:640px;padding:28px 20px 80px;font:18px/1.7 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#1b1820;word-break:keep-all}
+h1{font-size:27px;line-height:1.4;margin:0 0 18px}h2{font-size:22px;margin:46px 0 6px;padding-top:22px;border-top:1px solid #1b1820}
+p{margin:8px 0}.s{color:#69636f;font-size:16px}
+label{display:block;font-weight:600;margin-top:16px}
+input,textarea{display:block;width:100%;min-height:54px;margin-top:6px;padding:12px 14px;border:1px solid #8d8693;border-radius:6px;background:#fff;color:inherit;font:inherit;font-weight:400}
+.slot{margin-top:16px;padding:14px 16px 18px;background:#f4f2f5;border-radius:10px}.slot div{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 10px}.slot input{min-width:0}.slot b{font-weight:600}
+.pick{display:flex;gap:14px;align-items:center;min-height:60px;margin-top:12px;padding:10px 16px;border:1.5px solid #8d8693;border-radius:10px;cursor:pointer}
+.pick input{flex:none;width:24px;min-height:24px;height:24px;margin:0;accent-color:#c9521c}.pick span{margin-left:auto;font-weight:400;color:#69636f}
+a.b,button{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;margin-top:12px;padding:8px 18px;border:0;border-radius:99px;background:#c9521c;color:#fff;font:inherit;font-weight:600;line-height:1.3;text-decoration:none;cursor:pointer}
+button{background:#231c29}button:disabled{opacity:.55}
+a.done{background:#fff;color:#69636f;box-shadow:inset 0 0 0 1.5px #8d8693}
+a.off{background:#e2dfe4;color:#69636f}
+.quiet{margin-top:14px;padding:14px 16px;border-left:4px solid #c9521c;background:#fbf1ec}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1 id="title">불러오는 중입니다</h1>
+<p id="sum"></p>
+<main id="main" hidden>
+  <h2>1. 후보 시간 정하기</h2>
+  <p class="s">많이 고른 요일과 시간으로 채워 두었습니다. 목사님이 되시는 날짜와 시간으로 고쳐 주세요. 안 되는 칸은 날짜를 지우시면 빠집니다.</p>
+  <div id="slots"></div>
+  <button id="save" type="button">이 후보로 정하기</button>
+
+  <section id="ask" hidden>
+    <h2>2. 골라 달라는 문자 보내기</h2>
+    <p class="s">한 분씩 누르면 핸드폰 문자 앱이 열립니다. 글은 미리 적혀 있으니 보내기만 눌러 주세요. 받은 분이 주소를 누르면 홈페이지에서 하나를 고릅니다.</p>
+    <p class="quiet" data-quiet hidden></p>
+    <div id="asks"></div>
+  </section>
+
+  <section id="fix" hidden>
+    <h2>3. 하나로 확정하기</h2>
+    <p class="s" id="voted"></p>
+    <div id="picks"></div>
+    <label>장소나 줌 안내<input id="place" value="곡성연화교회"></label>
+    <button id="final" type="button">이 시간으로 확정하기</button>
+  </section>
+
+  <section id="tell" hidden>
+    <h2>4. 확정 문자 보내기</h2>
+    <p class="quiet" data-quiet hidden></p>
+    <label>보낼 글 <span class="s">고쳐 쓰셔도 됩니다</span><textarea id="msg" rows="9"></textarea></label>
+    <div id="tells"></div>
+  </section>
+</main>
+<script src="news.js?v=7"></script>
+<script>
+const $ = i => document.getElementById(i);
+const el = (t, x, c) => { const e = document.createElement(t); if (x) e.textContent = x; if (c) e.className = c; return e; };
+const H = new URLSearchParams(location.hash.slice(1)), key = H.get('k'), p = H.get('p');
+let D;
+
+const call = async body => {
+  const r = await (await fetch(COUNT_URL, { method: 'POST', body: JSON.stringify({ key, p, ...body }) })).json();
+  if (!r.ok) throw new Error(r.error);
+  return r;
+};
+
+// 저녁 8시부터 아침 9시까지는 문자를 보내지 않는다 (한국 시간)
+const quiet = () => { const h = (new Date().getUTCHours() + 9) % 24; return h >= 20 || h < 9; };
+const QUIET = '지금은 저녁 8시부터 아침 9시 사이라 문자 단추를 잠가 두었습니다. 아침 9시가 지나면 열립니다.';
+
+// 많이 고른 요일과 시간 3개까지
+function guess() {
+  const n = {};
+  for (const x of D.people) for (const d of x.days.split(', ').filter(Boolean)) for (const t of x.times.split(', ').filter(Boolean)) n[d + ' ' + t] = (n[d + ' ' + t] || 0) + 1;
+  const soon = new Date(); soon.setHours(0, 0, 0, 0); soon.setDate(soon.getDate() + 4);
+  return Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => {
+    const [d, t] = k.split(' '), day = new Date(soon), want = d === '주일' ? 0 : '일월화수목금토'.indexOf(d);
+    day.setDate(day.getDate() + (want - day.getDay() + 7) % 7);
+    return { at: [day.getFullYear(), day.getMonth() + 1, day.getDate()].map(x => String(x).padStart(2, '0')).join('-') + 'T' + { 오전: '10:00', 오후: '14:00', 저녁: '19:00' }[t], why: `${d === '주일' ? d : d + '요일'} ${t}: ${v}명이 고름` };
+  });
+}
+
+function slots() {
+  const list = D.poll ? D.poll.options.map(at => ({ at, why: '' })) : guess();
+  while (list.length < 3) list.push({ at: 'T', why: '' });
+  $('slots').textContent = '';
+  list.forEach((s, i) => {
+    const box = el('div', '', 'slot'), row = el('div'), d = el('input'), t = el('input');
+    d.type = 'date'; t.type = 'time'; [d.value, t.value] = s.at.split('T');
+    d.setAttribute('aria-label', `후보 ${i + 1} 날짜`); t.setAttribute('aria-label', `후보 ${i + 1} 시간`);
+    box.append(el('b', `후보 ${i + 1}${s.why ? ` (${s.why})` : ''}`), row); row.append(d, t); $('slots').append(box);
+  });
+}
+
+// 문자 단추. 누른 사람은 이 핸드폰에 표시해 둔다
+function senders(box, stage, text) {
+  box.textContent = '';
+  for (const x of D.people) {
+    const id = `sent|${p}|${stage}|${x.phone}`, a = el('a', '', 'b');
+    const draw = () => { const done = localStorage.getItem(id); a.className = 'b' + (quiet() ? ' off' : done ? ' done' : ''); a.textContent = `${x.name}님 ${done ? '문자 열었음 (다시 열기)' : '문자 열기'}`; };
+    a.href = '#'; a.draw = draw; draw();
+    a.onclick = e => {
+      e.preventDefault();
+      if (quiet()) { alert(QUIET); return; }
+      localStorage.setItem(id, 1); draw();
+      location.href = `sms:${x.phone}?&body=${encodeURIComponent(text(x))}`;
+    };
+    box.append(a);
+  }
+}
+function hush() {
+  for (const q of document.querySelectorAll('[data-quiet]')) { q.textContent = QUIET; q.hidden = !quiet(); }
+  for (const a of document.querySelectorAll('a.b')) a.draw();
+}
+
+function draw() {
+  $('title').textContent = `"${p}" 모임, ${D.people.length}명이 모였습니다`;
+  $('main').hidden = !D.people.length;
+  if (!D.people.length) { $('title').textContent = `"${p}" 모임의 신청자가 없습니다`; return; }
+  slots();
+  const v = D.poll;
+  $('save').textContent = v ? '후보 바꾸기' : '이 후보로 정하기';
+  $('ask').hidden = $('fix').hidden = !v;
+  $('tell').hidden = !v?.final;
+  if (v) {
+    const list = v.labels.map((x, i) => `${i + 1}) ${x}`).join('\n');
+    senders($('asks'), 'ask' + v.options.join(), x => `[곡성연화교회] "${p}" 모임에 ${D.people.length}명이 모였습니다.\n\n${list}\n\n이 가운데 가장 좋은 시간을 아래 주소에서 하나 골라 주세요.\n${x.link}\n\n주소를 누르기 어려우시면 번호만 답장해 주셔도 됩니다.`);
+    const chose = D.people.filter(x => v.options.includes(x.pick)), not = D.people.filter(x => !v.options.includes(x.pick));
+    $('voted').textContent = `${D.people.length}명 중 ${chose.length}명이 골랐습니다.${not.length ? ` 아직 고르지 않은 분: ${not.map(x => x.name).join(', ')}` : ''}`;
+    $('picks').textContent = '';
+    v.options.forEach((at, i) => {
+      const l = el('label', '', 'pick'), r = el('input'), who = D.people.filter(x => x.pick === at);
+      r.type = 'radio'; r.name = 'final'; r.value = at; r.checked = at === v.final;
+      l.append(r, v.labels[i], el('span', `${who.length}명`)); $('picks').append(l);
+    });
+    if (v.place) $('place').value = v.place;
+  }
+  if (v?.final) {
+    $('msg').value = `[곡성연화교회] "${p}" 모임 시간이 정해졌습니다.\n\n첫 모임: ${v.finalLabel}\n장소: ${v.place}\n\n오실 수 있는지 답 문자 부탁드립니다. 고맙습니다.`;
+    senders($('tells'), 'tell' + v.final + v.place, () => $('msg').value);
+  }
+  hush();
+}
+
+const run = async (b, body, then) => {
+  b.disabled = true;
+  try { D = await call(body); draw(); then.scrollIntoView({ behavior: 'smooth' }); } catch { alert('저장되지 않았습니다. 잠시 뒤 다시 눌러 주세요.'); }
+  b.disabled = false;
+};
+$('save').onclick = () => {
+  const now = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 16), list = [];
+  for (const s of document.querySelectorAll('.slot')) {
+    const [d, t] = [...s.querySelectorAll('input')].map(x => x.value);
+    if (!d) continue;
+    if (!t) { alert('시간이 빈 칸이 있습니다.'); return; }
+    if (`${d}T${t}` <= now) { alert('이미 지난 날짜가 있습니다.'); return; }
+    list.push(`${d}T${t}`);
+  }
+  if (!list.length) { alert('후보를 하나 이상 적어 주세요.'); return; }
+  if (D.poll && !confirm('후보를 바꾸면 빠진 시간을 고른 분은 다시 골라야 합니다. 바꿀까요?')) return;
+  run($('save'), { options: list }, $('ask'));
+};
+$('final').onclick = () => {
+  const r = document.querySelector('[name=final]:checked');
+  if (!r) { alert('시간을 하나 골라 주세요.'); return; }
+  if (!$('place').value.trim()) { alert('장소를 적어 주세요.'); return; }
+  run($('final'), { final: r.value, place: $('place').value.trim() }, $('tell'));
+};
+setInterval(hush, 30000);
+if (key && p) call({}).then(r => { D = r; draw(); }).catch(() => { $('title').textContent = '열 수 없습니다'; $('sum').textContent = '메일에 있는 주소를 다시 눌러 주세요.'; });
+else { $('title').textContent = '목사님 전용 화면입니다'; $('sum').textContent = '메일에 있는 주소로 들어와 주세요.'; }
+</script>
+</body>
+</html>
