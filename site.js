@@ -1,0 +1,123 @@
+{
+  const $ = id => document.getElementById(id);
+  const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+  const day = '일월화수목금토';
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  const pc = matchMedia('(hover:hover) and (pointer:fine)').matches;
+  let timer;
+  const toast = msg => { $('toast').textContent = msg; $('toast').classList.add('on'); clearTimeout(timer); timer = setTimeout(() => $('toast').classList.remove('on'), 4000); };
+  const copy = async (text, ok) => { try { await navigator.clipboard.writeText(text); toast(ok); } catch { toast(text); } };
+
+  // 다가오는 주일 날짜 (주일 낮 12시가 지나면 다음 주)
+  if ($('sunday')) {
+    const sun = new Date(today);
+    sun.setDate(sun.getDate() + (7 - sun.getDay()) % 7);
+    if (now.getDay() === 0 && now.getHours() >= 12) sun.setDate(sun.getDate() + 7);
+    $('sunday').textContent = `${sun.getMonth() + 1}월 ${sun.getDate()}일 주일`;
+  }
+
+  // 날짜가 지나지 않은 소식만
+  if ($('newslist')) {
+    const list = NEWS.map(n => ({ ...n, d: new Date(n.date + 'T00:00:00') })).filter(n => n.d >= today).sort((a, b) => a.d - b.d);
+    for (const n of list) {
+      const li = el('li'), t = el('time', `${n.d.getMonth() + 1}.${n.d.getDate()}`), box = el('div');
+      t.dateTime = n.date;
+      box.append(el('h3', n.title), el('span', `${day[n.d.getDay()]}요일 ${n.time}`), el('p', n.text));
+      li.append(t, box);
+      $('newslist').append(li);
+    }
+    $('news').hidden = !list.length;
+  }
+
+  // 새소식 이야기
+  if ($('stories')) for (const s of STORIES.slice(0, 4)) {
+    const li = el('li'), a = el('a'), pic = el('div', '', 'pic'), img = el('img');
+    a.href = s.url; a.target = '_blank'; a.rel = 'noopener';
+    img.src = s.img; img.alt = ''; img.loading = 'lazy';
+    pic.append(img);
+    a.append(pic, el('span', s.no), el('h3', s.title));
+    li.append(a);
+    $('stories').append(li);
+  }
+
+  // 영상 곳간 (종류를 누르면 펼쳐진다)
+  if ($('corners')) for (const c of CORNERS) {
+    const box = el('details'), sum = el('summary'), ul = el('ul');
+    const link = (text, url, cls) => { const a = el('a', text, cls); a.href = url; a.target = '_blank'; a.rel = 'noopener'; return a; };
+    sum.append(el('b', c.name), el('span', c.text));
+    for (const [title, id] of c.videos) { const li = el('li'); li.append(link(title, 'https://www.youtube.com/watch?v=' + id)); ul.append(li); }
+    box.append(sum, ul);
+    if (c.list) box.append(link('모두 이어 보기', 'https://www.youtube.com/playlist?list=' + c.list, 'go'));
+    $('corners').append(box);
+  }
+
+  // 함께 해보고 싶은 것들: 고르는 칸
+  if ($('programs')) {
+    for (const g of PROGRAMS) {
+      const set = el('fieldset'), box = el('div', '', 'picks');
+      set.append(el('legend', g.name), box);
+      for (const [name, text] of g.items) {
+        const lab = el('label'), c = el('input'), s = el('span');
+        c.type = 'checkbox'; c.name = '신청'; c.value = name;
+        s.append(el('b', name)); if (text) s.append(el('small', text));
+        lab.append(c, s); box.append(lab);
+      }
+      $('programs').append(set);
+    }
+    const f = $('programs').closest('form');
+    f.addEventListener('change', () => {
+      const p = new FormData(f).getAll('신청');
+      f.querySelector('.picked').textContent = p.length ? `고르신 것 ${p.length}개: ${p.join(', ')}` : '아직 고르지 않으셨습니다';
+      const jump = f.querySelector('.jump'); jump.hidden = !p.length; jump.textContent = `${p.length}개 골랐습니다. 신청서 쓰기`;
+    });
+  }
+  if ($('years')) for (let i = 0; i < 3; i++) $('years').append(el('option', `${now.getFullYear() - i}년`));
+  for (const d of document.querySelectorAll('input[type=date]')) d.min = [today.getFullYear(), today.getMonth() + 1, today.getDate()].map(x => String(x).padStart(2, '0')).join('-');
+
+  // 신청서를 문자로 (홈페이지에는 아무것도 저장하지 않는다)
+  for (const f of document.querySelectorAll('form.sms')) {
+    const done = f.querySelector('.sent'), pre = done.querySelector('pre');
+    f.addEventListener('input', e => { e.target.removeAttribute('aria-invalid'); done.hidden = true; });
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      const data = new FormData(f);
+      if ($('programs') && f.contains($('programs')) && !data.getAll('신청').length) { toast('해보고 싶은 것을 하나 이상 골라 주세요.'); $('programs').querySelector('input').focus(); return; }
+      const bad = [...f.elements].filter(x => x.willValidate && (!x.checkValidity() || (x.required && !x.value.trim())));
+      for (const x of bad) x.setAttribute('aria-invalid', 'true');
+      if (bad.length) {
+        const n = bad[0].name;
+        toast(n === '생년월일' ? '생년월일 숫자 6자리를 적어 주세요.' : n === '날짜' && bad[0].value ? '오늘이나 그 뒤의 날짜를 골라 주세요.' : `'${n}' 칸을 적어 주세요.`);
+        bad[0].focus(); return;
+      }
+      const lines = [`[곡성연화교회 ${f.dataset.title}]`];
+      for (const key of new Set(data.keys())) {
+        let v = data.getAll(key).map(x => x.trim()).filter(Boolean).join(', ');
+        if (!v) continue;
+        if (key === '날짜') { const d = new Date(v + 'T00:00:00'); v = `${d.getMonth() + 1}월 ${d.getDate()}일 ${day[d.getDay()]}요일`; }
+        if (key === '타실 시간') { const [h, m] = v.split(':').map(Number); v = `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시${m ? ` ${m}분` : ''}`; }
+        lines.push(`${key}: ${v}`);
+      }
+      pre.textContent = lines.join('\n');
+      done.hidden = false;
+      if (pc) {
+        done.querySelector('.how2').textContent = `컴퓨터에서는 문자를 바로 보낼 수 없습니다. 아래 글을 복사해 ${SMS_TO}으로 보내 주세요.`;
+        done.scrollIntoView({ block: 'center' });
+      } else {
+        done.querySelector('.how2').textContent = `문자 창에서 보내기를 눌러야 전해집니다. 문자 창이 열리지 않으면 아래 글을 복사해 ${SMS_TO}으로 보내 주세요.`;
+        location.href = `sms:${SMS_TO.replace(/\D/g, '')}?&body=${encodeURIComponent(pre.textContent)}`;
+      }
+    });
+    done.querySelector('button').onclick = () => copy(pre.textContent, `복사했습니다. ${SMS_TO}으로 보내 주세요.`);
+  }
+
+  // 컴퓨터에서는 전화를 걸 수 없으므로 번호를 크게 알려 준다
+  if (pc)
+    for (const a of document.querySelectorAll('a[href^="tel:"]'))
+      a.addEventListener('click', e => { e.preventDefault(); copy('061-362-4320', '교회 전화 061-362-4320 (번호를 복사했습니다)'); });
+
+  if ($('copy')) $('copy').onclick = () => copy('전남 곡성군 오산면 오산로 825-5', '주소를 복사했습니다. 내비게이션에 붙여 넣으세요.');
+
+  for (const a of document.querySelectorAll('.menu a')) a.addEventListener('click', () => a.closest('details').open = false);
+}
