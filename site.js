@@ -69,14 +69,15 @@
     }
     const f = $('programs').closest('form'), done = f.querySelector('.sent');
     let polls = {}, me = null;
-    const say = (n, p) => n < OPEN_AT ? `${OPEN_AT}명 중 ${n}명 신청` : polls[p]?.final ? `${polls[p].final}에 시작합니다` : polls[p] ? `${n}명 신청, 시간을 고르고 있습니다` : `${n}명 신청, 고를 시간을 준비하고 있습니다`;
+    const need = p => PROGRAMS.flatMap(g => g.items).find(i => i[0] === p)?.[2] || OPEN_AT;
+    const say = (n, p) => n < need(p) ? `${need(p)}명 중 ${n}명 신청` : polls[p]?.final ? `${polls[p].final}에 시작합니다` : polls[p] ? `${n}명 신청, 시간을 고르고 있습니다` : `${n}명 신청, 고를 시간을 준비하고 있습니다`;
     const show = r => {
       polls = r.polls || {};
       for (const s of $('programs').querySelectorAll('[data-name]')) {
         s.querySelector('em')?.remove();
         if (r.counts[s.dataset.name] > 0) s.append(el('em', say(r.counts[s.dataset.name], s.dataset.name)));
       }
-      // 5명이 모인 모임: 시간 고르기. 문자로 받은 주소로 들어온 분만 누를 수 있다
+      // 인원이 찬 모임: 시간 고르기. 문자로 받은 주소로 들어온 분만 누를 수 있다
       const names = Object.keys(polls).filter(p => me ? p === me.p : [...$('programs').querySelectorAll('[data-name]')].some(s => s.dataset.name === p));
       $('vote').hidden = !names.length; $('vote').textContent = '';
       for (const p of names) {
@@ -120,7 +121,7 @@
           const r = await ask({ programs: picks, name: all('이름'), phone: all('전화번호'), age: all('나이대'), way: all('방법'), days: all('요일'), times: all('시간'), guardian: all('보호자 연락처'), memo: all('하고 싶은 말'), agree: all('동의'), website: all('website') });
           if (!r.ok) throw 0;
           show(r); f.reset(); f.dispatchEvent(new Event('change'));
-          done.querySelector('.how2').textContent = `신청되었습니다. ${OPEN_AT}명이 모이면 시간을 3개까지 문자로 알려 드립니다. 그 가운데 하나를 골라 주세요.`;
+          done.querySelector('.how2').textContent = `신청되었습니다. 인원이 모이면 시간을 3개까지 문자로 알려 드립니다. 그 가운데 하나를 골라 주세요.`;
           done.querySelector('pre').textContent = picks.map(p => `${p}: ${say(r.counts[p], p)}`).join('\n');
           done.querySelector('button').hidden = true; done.hidden = false; done.scrollIntoView({ block: 'center' });
         } catch { toast(`신청이 전해지지 않았습니다. 잠시 뒤 다시 하시거나 ${SMS_TO}으로 문자 주세요.`); }
