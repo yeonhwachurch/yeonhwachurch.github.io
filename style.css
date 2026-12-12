@@ -219,7 +219,7 @@ input[type=checkbox]{flex:none;width:24px;height:24px;margin:4px 0 0;accent-colo
 .chips :checked+span{background:var(--plum);border-color:var(--plum);color:#fff}
 .chips :focus-visible+span{outline:3px solid var(--glow);outline-offset:3px}
 .chips [aria-invalid]+span{border-color:var(--ember)}
-.online p{margin:16px 0;font-size:16px}.online[hidden]{display:none}.fields .trap{position:absolute!important;left:-9999px;width:1px!important}
+.online p{margin:16px 0;font-size:16px}.online[hidden],.sent button[hidden]{display:none!important}.fields .trap{position:absolute!important;left:-9999px;width:1px!important}
 .keep{margin-top:26px;font-size:16px;color:var(--soft)}
 .sms .acts{margin-top:20px}
 .sent{margin-top:30px;max-width:760px;border-top:1px solid var(--ink);padding-top:22px}

@@ -145,7 +145,7 @@ const CORNERS = [
 const SMS_TO = '010-2272-1320';
 
 // 신청 접수 장치의 주소. 비어 있으면 지금처럼 문자로 신청받습니다.
-const COUNT_URL = '';
+const COUNT_URL = 'https://script.google.com/macros/s/AKfycbxtced3nW9pMluLRE9Us1rZmrvWGmx1v-tUp-mqMzAwYejOUX8oOPIPXJxVh-46Iwk/exec';
 
 // 몇 명이 모이면 여는지
 const OPEN_AT = 5;
