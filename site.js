@@ -62,6 +62,7 @@
         const lab = el('label'), c = el('input'), s = el('span');
         c.type = 'checkbox'; c.name = '신청'; c.value = name;
         s.append(el('b', name)); if (text) s.append(el('small', text));
+        const n = JOINED[name]; if (n > 0) s.append(el('em', n < OPEN_AT ? `${n}명 신청, ${OPEN_AT - n}명 더 모이면 열립니다` : `${n}명 신청, 곧 열립니다`));
         lab.append(c, s); box.append(lab);
       }
       $('programs').append(set);
@@ -79,7 +80,7 @@
   // 신청서를 문자로 (홈페이지에는 아무것도 저장하지 않는다)
   for (const f of document.querySelectorAll('form.sms')) {
     const done = f.querySelector('.sent'), pre = done.querySelector('pre');
-    f.addEventListener('input', e => { e.target.removeAttribute('aria-invalid'); done.hidden = true; });
+    f.addEventListener('input', e => { for (const x of f.querySelectorAll(`[name="${e.target.name}"]`)) x.removeAttribute('aria-invalid'); done.hidden = true; });
     f.addEventListener('submit', e => {
       e.preventDefault();
       const data = new FormData(f);
@@ -88,7 +89,7 @@
       for (const x of bad) x.setAttribute('aria-invalid', 'true');
       if (bad.length) {
         const n = bad[0].name;
-        toast(n === '생년월일' ? '생년월일 숫자 6자리를 적어 주세요.' : n === '날짜' && bad[0].value ? '오늘이나 그 뒤의 날짜를 골라 주세요.' : `'${n}' 칸을 적어 주세요.`);
+        toast(n === '방법' ? '만나서 할지, 줌으로 할지 골라 주세요.' : n === '생년월일' ? '생년월일 숫자 6자리를 적어 주세요.' : n === '날짜' && bad[0].value ? '오늘이나 그 뒤의 날짜를 골라 주세요.' : `'${n}' 칸을 적어 주세요.`);
         bad[0].focus(); return;
       }
       const lines = [`[곡성연화교회 ${f.dataset.title}]`];

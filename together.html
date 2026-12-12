@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header><div class="wrap">
@@ -43,7 +43,8 @@
 
 <section id="pick"><div class="wrap">
   <h2>무엇을 해보고 싶으세요?</h2>
-  <p class="soft lead">여러 개 고르셔도 됩니다. 같은 마음인 분이 모이면 날짜와 장소를 정해 연락드리겠습니다.</p>
+  <p class="soft lead">여러 개 고르셔도 됩니다.</p>
+  <p class="open"><b>5명 이상 모이면 열립니다.</b> 모이는 대로 날짜와 장소를 정해 연락드리겠습니다. 신청하신 분이 있는 모임에는 인원을 적어 두었고, 숫자가 없는 모임은 첫 신청을 기다리고 있습니다.</p>
   <form class="sms" data-title="모임 신청" novalidate>
     <div id="programs"></div>
     <a class="pill jump" href="#write" hidden></a>
@@ -51,7 +52,9 @@
       <h3 class="picked" aria-live="polite">아직 고르지 않으셨습니다</h3>
       <label>이름<input name="이름" required autocomplete="name"></label>
       <label>나이대<select name="나이대"><option value="">고르지 않음</option><option>초등학생</option><option>중·고등학생</option><option>대학생·청년</option><option>30~40대</option><option>50~60대</option><option>70대 이상</option></select></label>
-      <label class="wide">편한 요일과 시간<input name="편한 때" placeholder="예: 토요일 오후"></label>
+      <fieldset class="wide"><legend>어떻게 만날까요?</legend><div class="chips"><label><input type="radio" name="방법" value="만나서" required><span>만나서</span></label><label><input type="radio" name="방법" value="줌(Zoom)으로" required><span>줌(Zoom)으로</span></label><label><input type="radio" name="방법" value="둘 다 좋아요" required><span>둘 다 좋아요</span></label></div></fieldset>
+      <fieldset class="wide"><legend>편한 요일 <small>여러 개 고르셔도 됩니다</small></legend><div class="chips"><label><input type="checkbox" name="요일" value="월"><span>월</span></label><label><input type="checkbox" name="요일" value="화"><span>화</span></label><label><input type="checkbox" name="요일" value="수"><span>수</span></label><label><input type="checkbox" name="요일" value="목"><span>목</span></label><label><input type="checkbox" name="요일" value="금"><span>금</span></label><label><input type="checkbox" name="요일" value="토"><span>토</span></label><label><input type="checkbox" name="요일" value="주일"><span>주일</span></label></div></fieldset>
+      <fieldset class="wide"><legend>편한 시간 <small>여러 개 고르셔도 됩니다</small></legend><div class="chips"><label><input type="checkbox" name="시간" value="오전"><span>오전</span></label><label><input type="checkbox" name="시간" value="오후"><span>오후</span></label><label><input type="checkbox" name="시간" value="저녁"><span>저녁</span></label></div></fieldset>
       <label class="wide">보호자 연락처 <small>학생이면 적어 주세요</small><input name="보호자 연락처" type="tel" inputmode="tel"></label>
       <label class="wide">하고 싶은 말<textarea name="하고 싶은 말" rows="3"></textarea></label>
     </div>
@@ -102,7 +105,7 @@
 </div></footer>
 <div class="bar"><a href="tel:061-362-4320">전화</a><a href="index.html#time">예배시간</a><a href="index.html#way">오시는 길</a></div>
 <div id="toast" role="status"></div>
-<script src="news.js"></script>
-<script src="site.js"></script>
+<script src="news.js?v=2"></script>
+<script src="site.js?v=2"></script>
 </body>
 </html>
